@@ -9,7 +9,7 @@ changes nothing: where your instructions let it mark something read, it only say
 What it reads goes to the address you saved and to no other. agentloft asks you before it lets Secretary use that address. No full text of
 a mail or a message is kept; what is kept is what the list shows, your corrections and what the model said.
 
-It needs agentloft 0.8.0 or newer, Inbox, and at least one source, such as Gmail.
+It needs agentloft 0.9.0 or newer, Inbox, and at least one source, such as Gmail.
 
 ## Setting it up
 
