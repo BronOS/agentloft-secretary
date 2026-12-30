@@ -54,7 +54,7 @@ export const clean = (text) =>
     .replace(/^([ \t]*)\[/gm, '$1⟦')
 const one = (text, max) => line(clean(text), max)
 /** A claim of somebody else, on one line. */
-const quoted = (text, max) => `"${one(text, max).replace(/["“”]/g, "'").replace(/</g, '‹').replace(/>/g, '›')}"`
+const quoted = (text, max) => `"${one(text, max).replace(/["“”]/g, "'").replace(/\\/g, '/').replace(/</g, '‹').replace(/>/g, '›')}"`
 
 const when = (ms) =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(ms)
@@ -70,7 +70,7 @@ const TO = { direct: 'yes', cc: 'only a copy', group: 'through a group' }
 function facts(source, item, parts, now) {
   const { name, address } = item.from ?? {}
   const out = [`source: ${quoted(source, 60)}`]
-  if (name || address) out.push(`sender: ${[address && `<${one(address, 254)}>`, name && `(name as written: ${quoted(name, 120)})`].filter(Boolean).join(' ')}`)
+  if (name || address) out.push(`sender: ${[address && (/^[^\s<>"'\\]+$/.test(one(address, 254)) ? `<${one(address, 254)}>` : quoted(address, 254)), name && `(name as written: ${quoted(name, 120)})`].filter(Boolean).join(' ')}`)
   const other = /[^\s<>"'(]+@[^\s<>"')]+/.exec(one(name ?? '', 120))?.[0]
   if (other && other.toLowerCase() !== address?.toLowerCase()) out.push('the name contains an address that is not the sender’s')
   if (item.place) out.push(`place: ${quoted(item.place, 120)}`)

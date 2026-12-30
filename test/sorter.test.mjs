@@ -92,7 +92,7 @@ test('one corrected before it was judged, and taken back, is judged', async () =
   await until(() => !r.s.now)
   assert.equal(r.s.verdicts()[0].group, 'now', 'the model does not write over the person')
   await r.s.undo(a)
-  await until(() => r.s.verdicts()[0].group === 'fyi')
+  await until(() => r.s.verdicts()[0]?.group === 'fyi')
   await r.stop()
 })
 
@@ -154,4 +154,72 @@ test('earlier instructions are kept, ten of them', async () => {
   const keep = new Keep(store())
   for (let i = 0; i < 13; i++) await keep.saveText(`# Groups\n- g${i}: x`)
   assert.deepEqual([keep.versions.length, keep.versions[0].text], [10, '# Groups\n- g11: x'])
+})
+
+test('an answer about an item that changed meanwhile is dropped, whatever the person said of the new one', async () => {
+  const gmail = source('gmail', [item('a')], () => parts('x'))
+  let go
+  const held = new Promise((done) => (go = done))
+  const r = await sorter([gmail], async () => (await held, verdict({ group: 'rest' })))
+  await until(() => r.at.chats().length === 1)
+  gmail.all.set('a', item('a', { rev: 'a-2' }))
+  await r.s.wrong({ source: 'gmail', id: 'a', rev: 'a-2', group: 'now' })
+  go()
+  await until(() => !r.s.now)
+  assert.deepEqual(r.s.verdicts().map((v) => [v.rev, v.group, v.by]), [['a-2', 'now', 'person']])
+  await r.stop()
+})
+
+test('a text that is not as the contract says holds up nobody', async () => {
+  const bad = source('gmail', [item('a', { time: '2026-12-28T12:00:00.000Z' }), item('b')], () => ({ parts: [{ text: 'x', time: { toString: null }, from: 7 }] }))
+  const r = await sorter([bad], () => verdict())
+  await until(() => r.keep.verdicts().length === 2)
+  await r.stop()
+})
+
+test('instructions saved during a check: every correction is looked at with the new ones', async () => {
+  const r = await sorter([source('gmail', [item('a')], () => parts('x'))], async (_u, system) => {
+    await new Promise((go) => setTimeout(go, 20))
+    return verdict({ group: system.includes('more') ? 'now' : 'rest' })
+  })
+  await until(() => r.keep.verdicts().length === 1)
+  await r.s.wrong({ source: 'gmail', id: 'a', rev: 'a-1', group: 'now' })
+  const before = r.at.chats().length
+  r.s.check()
+  await until(() => r.at.chats().length > before)
+  await r.s.instruct(`${r.keep.text}\n- more`)
+  r.s.check()
+  await until(() => r.s.checkedAt)
+  assert.equal(r.keep.corrections[0].right, true)
+  await r.stop()
+})
+
+test('a test from the settings page waits for its turn', async () => {
+  let [now, most] = [0, 0]
+  const r = await sorter([source('gmail', [item('a')], () => parts('x'))], async () => {
+    most = Math.max(most, ++now)
+    await new Promise((go) => setTimeout(go, 20))
+    now--
+    return verdict()
+  })
+  await until(() => r.at.chats().length === 1)
+  await r.s.test()
+  await until(() => r.keep.verdicts().length === 1)
+  assert.equal(most, 1)
+  await r.stop()
+})
+
+test('what could not be written is written later, and an empty part is no key', async () => {
+  const kept = store()
+  const keep = new Keep(kept)
+  await keep.load()
+  const set = kept.set
+  kept.set = () => Promise.reject(new Error('full'))
+  await assert.rejects(keep.put({ source: 'gmail', id: 'a', rev: '1', group: 'now', score: 1, line: '', why: '', due: '', by: 'model' }))
+  kept.set = set
+  keep.settle({ sure: false, get: () => undefined }, 1)
+  await keep.saved()
+  assert.equal(kept.all.size, 1)
+  await keep.drop('gmail', 'a')
+  assert.equal(kept.all.size, 0)
 })

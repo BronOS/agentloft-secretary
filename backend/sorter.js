@@ -26,6 +26,7 @@ const TIMED = 9
 
 
 const hash = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('')
+const plain = ({ from, mine, time, text }) => ({ from: typeof from === 'string' ? from : '', mine: mine === true, time: typeof time === 'string' ? time : '', text })
 const refusal = (reason, text) => Object.assign(new Error(text), { reason })
 
 export class Sorter {
@@ -42,6 +43,8 @@ export class Sorter {
   /** By source, id and rev: { tries, until }. */
   #held = new Map()
   #times = []
+  /** The model is asked one thing at a time, a test from the settings page too. */
+  #turn = Promise.resolve()
   /** The corrections still to look at again. */
   #again = []
   /** What is judged now: a source and an id. */
@@ -140,7 +143,9 @@ export class Sorter {
       try {
         await (job.again ? this.#look(job.again) : this.#judge(job))
       } catch (e) {
-        this.#fail(e)
+        // An item that cannot be put into words holds up no other.
+        if (job.item && !(e instanceof Trouble)) this.#hold(`${job.source.plugin} ${job.item.id} ${job.item.rev}`, HOLD_MS * 10)
+        else this.#fail(e)
       }
       this.now = null
       if (!this.#stopped) this.#o.changed()
@@ -160,7 +165,14 @@ export class Sorter {
   }
 
   /** Asks the model about one item. @returns the checked answer, or null for one that makes no sense */
-  async #ask(source, item, parts, cut, corrections, at = Date.now()) {
+  #ask(...args) {
+    const ask = () => this.#askNow(...args)
+    const said = this.#turn.then(ask)
+    this.#turn = said.catch(() => {})
+    return said
+  }
+
+  async #askNow(source, item, parts, cut, corrections, at = Date.now()) {
     const groups = this.#groups.map((g) => g.id)
     const user = userOf({ source, item, parts, cut, now: at, corrections })
     const from = Date.now()
@@ -204,21 +216,24 @@ export class Sorter {
         if (this.#hold(key, HOLD_MS) < MOST_TRIES) return
       }
     }
-    const parts = Array.isArray(text?.parts) ? text.parts.filter((p) => typeof p?.text === 'string').slice(0, 200) : null
+    const parts = Array.isArray(text?.parts) ? text.parts.filter((p) => typeof p?.text === 'string').slice(0, 200).map(plain) : null
     const like = this.#like(source.plugin, item)
     const answer = (await this.#ask(source.about.name, item, parts, text?.cut, like)) ?? (await this.#ask(source.about.name, item, parts, text?.cut, like))
     if (!answer) return void this.#hold(key, HOLD_MS * 10)
     this.#held.delete(key)
-    // The person was faster, or the instructions are others by now.
+    // The person was faster, or the instructions or the item are others by now.
     const before = this.#o.keep.verdict(source.plugin, item.id)
-    if (basis !== this.#basis || (before?.rev === item.rev && before.by === 'person')) return
+    if (basis !== this.#basis || source.item(item.id)?.rev !== item.rev || (before?.rev === item.rev && before.by === 'person')) return
     await this.#o.keep.put({ source: source.plugin, id: item.id, rev: item.rev, ...answer, by: 'model', basis }).catch(() => {})
   }
 
   async #look(at) {
     const c = this.#o.keep.corrections.find((x) => x.at === at)
+    const basis = this.#basis
     if (c) {
       const answer = await this.#ask(c.name, c.item, null, false, this.#like(c.source, c.item, c.at), c.at)
+      // Other instructions by now: it is still to be looked at.
+      if (basis !== this.#basis) return
       const right = answer ? answer.group === c.group && !(c.keep && answer.mark) : null
       const now = this.#o.keep.corrections.map((x) => (x.at === at ? { ...x, right } : x))
       await this.#o.keep.saveCorrections(now).catch(() => {})
@@ -267,9 +282,10 @@ export class Sorter {
     this.#item(plugin, id, rev)
     const now = this.#o.keep.verdict(plugin, id)
     if (now?.rev !== rev || now.by !== 'person') throw refusal('nothing', 'There is nothing to undo.')
-    // Without a verdict of before it is judged like a new one.
-    await this.#o.keep.put(now.was ?? { ...now, by: 'model', rev: '-', was: undefined })
+    // First what teaches the model: cut off between the two, Undo is still there to press.
     await this.#o.keep.saveCorrections(this.#o.keep.corrections.filter((x) => x.source !== plugin || x.id !== id || x.item.rev !== rev))
+    // Without a verdict of before it is judged like a new one.
+    await (now.was ? this.#o.keep.put(now.was) : this.#o.keep.drop(plugin, id))
     this.wake()
     this.#o.changed()
   }

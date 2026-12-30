@@ -29,6 +29,8 @@ function verdictFrom(v) {
 export class Keep {
   #store
   #saved = Promise.resolve()
+  /** Parts that could not be written: [source, part] by key. `settle` tries again. */
+  #unsaved = new Map()
   /** By source and id. */
   #verdicts = new Map()
   text = DEFAULT_TEXT
@@ -82,9 +84,14 @@ export class Keep {
     return this.#part(v.source, partOf(v.id))
   }
 
+  drop(source, id) {
+    this.#verdicts.delete(`${source} ${id}`)
+    return this.#part(source, partOf(id))
+  }
+
   /** Forgets what is long gone. `sources`: those that are on, by plugin. A list that was not read lately does not say that an item is gone. */
   settle(sources, now) {
-    const parts = new Map()
+    const parts = new Map(this.#unsaved)
     for (const [key, v] of this.#verdicts) {
       const source = sources.get(v.source)
       const there = source?.item(v.id) !== undefined
@@ -95,13 +102,14 @@ export class Keep {
       else continue
       parts.set(`${v.source} ${partOf(v.id)}`, [v.source, partOf(v.id)])
     }
-    // When it fails, the next change writes it.
     for (const [source, part] of parts.values()) this.#part(source, part).catch(() => {})
   }
 
   #part(source, part) {
     const all = () => Object.fromEntries([...this.#verdicts.values()].filter((v) => v.source === source && partOf(v.id) === part).map((v) => [v.id, v]))
-    return this.#save(`verdicts/${source}/${part}`, all)
+    const key = `${source} ${part}`
+    this.#unsaved.set(key, [source, part])
+    return this.#save(`verdicts/${source}/${part}`, all).then(() => void this.#unsaved.delete(key))
   }
 
   saveText(text) {
@@ -127,7 +135,11 @@ export class Keep {
 
   /** One after the other, each with what is so when its turn comes. */
   #save(key, value) {
-    const save = () => this.#store.set(key, JSON.parse(JSON.stringify(value())))
+    const save = () => {
+      const now = JSON.parse(JSON.stringify(value()))
+      // An empty part would still count among the keys a plugin may have.
+      return isObject(now) && !Object.keys(now).length ? this.#store.delete(key) : this.#store.set(key, now)
+    }
     return (this.#saved = this.#saved.then(save, save))
   }
 }

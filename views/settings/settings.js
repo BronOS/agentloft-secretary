@@ -12,16 +12,19 @@ const el = (tag, props = {}, ...kids) => {
 }
 
 let desk
-/** The text as it was last saved: what differs from it is the person's, and nothing that comes writes over it. */
+/** The text as it was last saved. */
 let kept
+/** The person typed since: nothing that comes writes over it. */
+let typed = false
 /** What a test said, until something else is to be said. */
 let tested = ''
 let testedAt
 
 function draw(now) {
   const text = $('text')
-  if (kept === undefined || text.value === kept) text.value = now.text
+  if (!typed) text.value = now.text
   kept = now.text
+  typed = text.value !== kept
   desk = now
   const { name, says } = modelWords(now)
   const state = now.state.state + now.state.text
@@ -86,7 +89,10 @@ async function ask(message, timeoutMs = 20_000) {
   }
 }
 
-$('text').addEventListener('input', drawText)
+$('text').addEventListener('input', () => {
+  typed = true
+  drawText()
+})
 $('save').addEventListener('click', async () => {
   const text = $('text').value
   const said = await ask({ do: 'save', text })
@@ -97,6 +103,7 @@ $('versions').addEventListener('change', () => {
   const version = desk.versions[Number($('versions').value)]
   if ($('versions').value === '' || !version) return
   $('text').value = version.text
+  typed = true
   $('versions').value = ''
   drawText()
 })

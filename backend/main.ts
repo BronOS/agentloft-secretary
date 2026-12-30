@@ -121,7 +121,7 @@ export default definePlugin({
     }
     ctx.services.provide(SORTING, {
       describe: guarded(() => ({ name: 'Secretary', groups: sorter.groups, state: sorter.state })),
-      snapshot: guarded(({ after }) => told.page(after)),
+      snapshot: guarded(({ after }) => ({ ...told.page(after), state: sorter.state })),
       wrong: act((a) => {
         if (!isId(a.group, 32)) throw new AgentloftError('badParams', 'group is one of the groups')
         return sorter.wrong({ source: a.source, id: a.id, rev: a.rev, group: a.group as string, note: line(a.note, 500), keep: a.keep === true })

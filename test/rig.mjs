@@ -16,6 +16,7 @@ export function store(kept = {}) {
     all,
     get: async (k) => (all.has(k) ? { value: structuredClone(all.get(k)) } : null),
     set: async (k, v) => void all.set(k, structuredClone(v)),
+    delete: async (k) => void all.delete(k),
     list: async ({ prefix }) => ({ keys: [...all.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })) }),
   }
 }
