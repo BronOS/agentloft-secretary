@@ -1,0 +1,85 @@
+/* The card's border is core's: this fills it with rows as Settings has them. */
+body {
+  background: var(--al-surface-1);
+}
+main {
+  display: flow-root;
+}
+section + section {
+  border-top: 1px solid var(--al-border);
+}
+h2 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 500;
+}
+.text,
+#marking {
+  padding: 14px;
+}
+.text > label {
+  font-weight: 500;
+}
+section > p {
+  max-width: 68ch;
+  margin: 2px 0 10px;
+  color: var(--al-fg-muted);
+}
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  font-family: var(--al-font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+#errors {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--al-danger, #b3261e);
+}
+#errors:empty {
+  display: none;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+#saved {
+  flex: 1;
+  color: var(--al-fg-muted);
+  text-align: right;
+}
+#marks .al-set-row {
+  padding-inline: 0;
+}
+#corrections {
+  margin: 0;
+  padding: 0 14px 6px;
+  list-style: none;
+}
+#corrections li {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  border-top: 1px solid var(--al-border);
+  padding: 8px 0;
+}
+#corrections div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#corrections small {
+  display: block;
+  color: var(--al-fg-muted);
+}
+.off {
+  margin: 0;
+  padding: 14px;
+  color: var(--al-fg-muted);
+}

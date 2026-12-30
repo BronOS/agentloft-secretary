@@ -1,0 +1,12 @@
+{
+  "api": 2,
+  "id": "test.mail",
+  "name": "Test mail",
+  "version": "1.0.0",
+  "sdk": "^1.0",
+  "scope": "app",
+  "keepRunning": true,
+  "main": "backend/main.ts",
+  "description": "A made-up source for the tests of Secretary.",
+  "contributes": { "services": { "provides": { "inbox-feed": "1.0" }, "uses": { "inbox-sorting": "^1.0" } }, "commands": [{ "name": "sorting", "summary": "Asks Secretary, as Inbox does." }] }
+}

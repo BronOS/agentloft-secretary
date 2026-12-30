@@ -1,0 +1,43 @@
+{
+  "api": 2,
+  "id": "bronos.secretary",
+  "name": "Secretary",
+  "version": "1.0.0",
+  "sdk": "^1.0",
+  "scope": "app",
+  "keepRunning": true,
+  "main": "backend/main.ts",
+  "description": "Sorts your Inbox by your own instructions, with a model on your own server: a group, one line about each item, and why.",
+  "author": "BronOS",
+  "icon": "spark",
+  "capabilities": { "net": ["$setting:server"] },
+  "contributes": {
+    "services": { "provides": { "inbox-sorting": "1.0" }, "collects": ["inbox-feed"] },
+    "views": [
+      { "id": "desk", "page": "views/settings/index.html", "title": "Sorting", "hosts": ["settings"] }
+    ],
+    "settings": {
+      "fields": [
+        {
+          "key": "server",
+          "type": "server",
+          "label": "Model server",
+          "description": "Any server that speaks the OpenAI way, for example http://studio.local:8080/v1. It reads the full text of your items."
+        },
+        {
+          "key": "apiKey",
+          "type": "secret",
+          "label": "API key",
+          "description": "If your server asks for one. Kept sealed on this computer."
+        },
+        {
+          "key": "model",
+          "type": "string",
+          "label": "Model",
+          "description": "Its name on the server. Empty: the first one the server has.",
+          "maxLength": 200
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sorting</title>
+    <link rel="stylesheet" href="/sdk/1/al.css" />
+    <link rel="stylesheet" href="settings.css" />
+    <script type="module" src="settings.js"></script>
+  </head>
+  <body>
+    <main id="desk" hidden>
+      <section>
+        <div class="al-set-row">
+          <div class="al-set-text" role="status">
+            <span class="al-set-label" id="model"></span>
+            <small id="says"></small>
+          </div>
+          <div class="al-set-control"><button type="button" id="test">Test</button></div>
+        </div>
+      </section>
+
+      <section class="text">
+        <label for="text">Your instructions</label>
+        <p id="text-help">In your own words. The groups you list are the groups in Inbox, and the first one is what counts on its icon.</p>
+        <textarea id="text" rows="18" spellcheck="false" aria-describedby="text-help errors"></textarea>
+        <ul id="errors" role="alert"></ul>
+        <div class="foot">
+          <label id="earlier" hidden>Earlier versions <select id="versions"></select></label>
+          <span id="saved" role="status"></span>
+          <button type="button" id="save" class="al-primary" disabled>Save</button>
+        </div>
+      </section>
+
+      <section id="marking" hidden>
+        <h2>Mark read</h2>
+        <p>What your instructions allow. Test shows “would mark read” in Inbox and changes nothing.</p>
+        <div id="marks"></div>
+      </section>
+
+      <section>
+        <div class="al-set-row">
+          <div class="al-set-text">
+            <h2>Your corrections</h2>
+            <small id="right" role="status"></small>
+          </div>
+          <div class="al-set-control"><button type="button" id="check">Check again</button></div>
+        </div>
+        <ul id="corrections"></ul>
+      </section>
+    </main>
+    <p id="off" class="off" hidden></p>
+  </body>
+</html>
