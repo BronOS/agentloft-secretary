@@ -110,7 +110,10 @@ test('a model that goes away: the groups stay, and it says so', async ({ context
   expect((await sorting('describe')).state.state).toBe('error')
   expect(await groups()).toEqual({ m1: 'now model', m2: 'rest model' })
   model.up = true
-  await sorting('again')
   await desk.getByRole('button', { name: 'Test' }).click()
+  await expect(desk.getByText(/It works/)).toBeVisible()
+  // It stays there when the news of the state comes.
+  await page.waitForTimeout(500)
+  await expect(desk.getByText(/It works/)).toBeVisible()
   await expect.poll(async () => (await sorting('describe')).state.state).toBe('ok')
 })

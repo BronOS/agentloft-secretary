@@ -78,8 +78,9 @@ async function ask(message, timeoutMs = 20_000) {
   try {
     const said = await view.request(message, { timeoutMs })
     $('errors').replaceChildren(...(said.errors ?? []).map((e) => el('li', { textContent: e })))
-    if (said.test) tested = testWords(said.test)
     if (said.desk) draw(said.desk)
+    // After it: a state that is another by this very test wipes only what was said before.
+    if (said.test) $('says').textContent = tested = testWords(said.test)
     return said
   } catch {
     if (desk && view.backend !== 'down') return void ($('saved').textContent = 'Secretary did not answer. Try again.')
