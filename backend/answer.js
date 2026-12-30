@@ -20,6 +20,9 @@ export const schemaOf = (groups) => ({
   },
 })
 
+/** Some start small and some end with a full stop: beside each other they should not. */
+const sentence = (text) => text.slice(0, 1).toUpperCase() + text.slice(1).replace(/(?<!\.)\.$/, '')
+
 /** @returns {{ group: string, score: number, mark: boolean, line: string, why: string, due: string } | null} */
 export function answerFrom(text, groups) {
   if (typeof text !== 'string') return null
@@ -40,7 +43,7 @@ export function answerFrom(text, groups) {
     score: Math.round(Math.min(100, Math.max(0, v.score))),
     mark: v.mark_read === true,
     line: line(v.summary, 200),
-    why: line(v.reason, 160),
+    why: sentence(line(v.reason, 160)),
     due: NO_DUE.test(due) ? '' : due,
   }
 }

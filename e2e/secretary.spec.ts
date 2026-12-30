@@ -56,7 +56,7 @@ test('from an address in Settings to a sorted list', async ({ context, page }) =
   await expect(desk.getByText(/It works: a made-up mail went to Now/)).toBeVisible()
   await expect.poll(groups).toEqual({ m1: 'now model', m2: 'rest model' })
   const { items } = await sorting('snapshot')
-  expect(items.find((v: { id: string }) => v.id === 'm2')).toEqual({ source: 'test.mail', id: 'm2', rev: '1', group: 'rest', score: 5, line: 'A newsletter.', why: 'newsletters', by: 'model', mark: 'would' })
+  expect(items.find((v: { id: string }) => v.id === 'm2')).toEqual({ source: 'test.mail', id: 'm2', rev: '1', group: 'rest', score: 5, line: 'A newsletter.', why: 'Newsletters', by: 'model', mark: 'would' })
   expect(model.asked.some((a) => a.user.includes('The full text of m1'))).toBe(true)
   expect(model.asked.some((a) => a.user.includes('Read long ago'))).toBe(false)
   await desk.getByLabel('Test mail').selectOption('off')

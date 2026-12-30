@@ -12,7 +12,7 @@ test('unread items are judged, the newest first, each once; read ones never', as
   await until(() => r.keep.verdicts().length === 2)
   assert.deepEqual(r.at.chats().map((c) => titleOf(c.json.messages[1].content)), ['new', 'old'])
   assert.match(r.at.chats()[0].json.messages[1].content, /the full text/)
-  assert.deepEqual(r.s.verdicts()[0], { source: 'gmail', id: 'new', rev: 'new-1', group: 'today', score: 60, line: 'Mira asks', why: 'asks me', by: 'model', mark: 'would' })
+  assert.deepEqual(r.s.verdicts()[0], { source: 'gmail', id: 'new', rev: 'new-1', group: 'today', score: 60, line: 'Mira asks', why: 'Asks me', by: 'model', mark: 'would' })
   r.s.wake()
   await new Promise((go) => setTimeout(go, 30))
   assert.equal(r.at.chats().length, 2)
